@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የተማሪዎች ፖይንት እና መረጃ መቆጣጠሪያ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- ዋናው ሄደር (Header) -->
+    <header class="bg-indigo-700 text-white shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold">🎓 የተማሪዎች ባህሪ እና ፖይንት መቆጣጠሪያ</h1>
+                <p class="text-indigo-200 text-sm">ለአስተማሪዎች የተዘጋጀ ቀላል እና ፈጣን ሲስተም</p>
+            </div>
+            <div class="flex gap-3">
+                <input type="text" id="searchInput" placeholder="ተማሪ በስም ፈልግ..." 
+                    class="px-4 py-2 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                <button onclick="openAddStudentModal()" 
+                    class="bg-yellow-400 hover:bg-yellow-500 text-indigo-900 font-bold px-4 py-2 rounded-lg transition shadow">
+                    + አዲስ ተማሪ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ዋናው ይዘት (Main Content) -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- የተማሪዎች ካርድ ዝርዝር -->
+        <div id="studentGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- ተማሪዎች በ JavaScript እዚህ ይደረደራሉ -->
+        </div>
+    </main>
+
+    <!-- 1. የአስተማሪዎች ፖይንት መቀነሻ/መጨመሪያ ሞዳል (Modal) -->
+    <div id="pointModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 transform transition-all">
+            <h2 class="text-xl font-bold text-gray-800 mb-1" id="modalStudentName">የተማሪ ስም</h2>
+            <p class="text-sm text-gray-500 mb-4">የአስተማሪ እርምጃ - ፖይንት ማስተካከያ</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">የፖይንት መጠን</label>
+                    <input type="number" id="pointAmount" value="5" min="1" 
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">ምክንያት (ለምሳሌ፡ ረብሻ፣ የቤት ስራ፣ ጎበዝ ተሳትፎ)</label>
+                    <input type="text" id="pointReason" placeholder="ምክንያቱን እዚህ ይጻፉ..." 
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">የአስተማሪው ስም</label>
+                    <input type="text" id="teacherName" placeholder="ለምሳሌ፡ መምህር አበበ" 
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="updatePoints('deduct')" 
+                    class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-lg transition">
+                    - ፖይንት ቀንስ
+                </button>
+                <button onclick="updatePoints('add')" 
+                    class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg transition">
+                    + ፖይንት ጨምር
+                </button>
+            </div>
+            <button onclick="closeModal('pointModal')" 
+                class="w-full mt-3 text-gray-500 hover:text-gray-800 text-sm font-semibold py-1">
+                ተመለስ (Cancel)
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. ስለ ተማሪው ሙሉ መረጃ ማሳያ ሞዳል (Student Info & History Modal) -->
+    <div id="infoModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-start border-b pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-indigo-800" id="infoName">ስም</h2>
+                    <p class="text-sm text-gray-600" id="infoDetails">ክፍል • መታወቂያ</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-gray-500 block">አጠቃላይ ፖይንት</span>
+                    <span id="infoPoints" class="text-3xl font-extrabold text-indigo-600">100</span>
+                </div>
+            </div>
+
+            <div class="mt-4 flex-1 overflow-y-auto">
+                <h3 class="font-bold text-gray-700 mb-3">📜 የፖይንት ታሪክ (History Log)</h3>
+                <ul id="infoHistory" class="space-y-2.5">
+                    <!-- ታሪኩ እዚህ ይገባል -->
+                </ul>
+            </div>
+
+            <button onclick="closeModal('infoModal')" 
+                class="w-full mt-5 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2.5 rounded-lg transition">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. አዲስ ተማሪ መመዝገቢያ ሞዳል -->
+    <div id="addStudentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <h2 class="text-xl font-bold mb-4">አዲስ ተማሪ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newStudentName" placeholder="ሙሉ ስም" class="w-full border rounded-lg px-3 py-2">
+                <input type="text" id="newStudentGrade" placeholder="ክፍል (ለምሳሌ፡ 8ኛ ሀ)" class="w-full border rounded-lg px-3 py-2">
+                <input type="text" id="newStudentPhone" placeholder="የወላጅ ስልክ ቁጥር" class="w-full border rounded-lg px-3 py-2">
+            </div>
+            <div class="flex gap-3 mt-5">
+                <button onclick="addNewStudent()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg">መዝግብ</button>
+                <button onclick="closeModal('addStudentModal')" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 rounded-lg">ተው</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ናሙና የተማሪዎች መረጃ (ከፈለግክ በኋላ በ LocalStorage እንዲቀመጥ ተደርጓል)
+        let defaultStudents = [
+            {
+                id: "ST-101",
+                name: "አቤል ከበደ",
+                grade: "8ኛ ሀ",
+                phone: "0911-22-33-44",
+                points: 95,
+                history: [
+                    { type: "deduct", amount: 5, reason: "ክፍል ውስጥ ረብሻ", teacher: "መምህር ዳዊት", date: "2026-12-16 10:30 AM" }
+                ]
+            },
+            {
+                id: "ST-102",
+                name: "ሳራ ተስፋዬ",
+                grade: "8ኛ ለ",
+                phone: "0922-33-44-55",
+                points: 105,
+                history: [
+                    { type: "add", amount: 5, reason: "በጥያቄና መልስ ጎበዝ ተሳትፎ", teacher: "መምህርት ሄለን", date: "2026-12-15 02:15 PM" }
+                ]
+            },
+            {
+                id: "ST-103",
+                name: "ዮናስ አለሙ",
+                grade: "8ኛ ሀ",
+                phone: "0933-44-55-66",
+                points: 80,
+                history: [
+                    { type: "deduct", amount: 10, reason: "የቤት ስራ አልሰራም", teacher: "መምህር ዳዊት", date: "2026-12-14 09:00 AM" },
+                    { type: "deduct", amount: 10, reason: "አርፍዶ መግባት", teacher: "መምህር ሰለሞን", date: "2026-12-10 08:35 AM" }
+                ]
+            }
+        ];
+
+        // ዳታውን ከ Browser Storage ማንበብ ወይም Default መጠቀም
+        let students = JSON.parse(localStorage.getItem('studentsData')) || defaultStudents;
+        let selectedStudentId = null;
+
+        function saveData() {
+            localStorage.setItem('studentsData', JSON.stringify(students));
+        }
+
+        // ተማሪዎችን ስክሪን ላይ መደርደር
+        function renderStudents(filterText = "") {
+            const grid = document.getElementById('studentGrid');
+            grid.innerHTML = "";
+
+            const filtered = students.filter(s => 
+                s.name.toLowerCase().includes(filterText.toLowerCase()) || 
+                s.id.toLowerCase().includes(filterText.toLowerCase())
+            );
+
+            filtered.forEach(student => {
+                // በፖይንቱ መሰረት ቀለም መቀየር
+                let badgeColor = "bg-green-100 text-green-800";
+                if (student.points < 90) badgeColor = "bg-yellow-100 text-yellow-800";
+                if (student.points < 75) badgeColor = "bg-red-100 text-red-800";
+
+                const card = `
+                    <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition p-5 border border-gray-100 flex flex-col justify-between">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <span class="text-xs font-bold text-indigo-500 bg-indigo-50 px-2 py-1 rounded">\${student.id}</span>
+                                <h3 class="text-xl font-bold text-gray-800 mt-2">\${student.name}</h3>
+                                <p class="text-sm text-gray-500">ክፍል፡ \${student.grade}</p>
+                            </div>
+                            <div class="text-center px-3 py-2 rounded-xl \${badgeColor}">
+                                <span class="text-xs block font-semibold">ፖይንት</span>
+                                <span class="text-2xl font-extrabold">\${student.points}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 mt-2">
+                            <button onclick="openPointModal('\${student.id}')" 
+                                class="flex-1 bg-indigo-600 hover:bg-indigo-70
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Point System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            /* የኦዞን / ሳፋሪ አይነት ማራኪ ጨለማ እና ሰማያዊ-አረንጓዴ ዳራ */
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #064e3b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- ቆንጆ ሄደር (Header) -->
+        <header class="glass-card rounded-2xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
+                    🌿
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide">OZONE <span class="text-emerald-400">POINTS</span></h1>
+                    <p class="text-slate-300 text-sm">ዘመናዊ የፖይንት መቀነሻ እና መረጃ መቆጣጠሪያ</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="searchInput" placeholder="በስም ፈልግ..." 
+                    class="bg-slate-800/80 border border-slate-600 text-white px-4 py-2.5 rounded-xl focus:outline-none focus:border-emerald-400">
+                <button onclick="openAddModal()" 
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/30">
+                    + አዲስ አስገባ
+                </button>
+            </div>
+        </header>
+
+        <!-- ዋናው ካርዶች ዝርዝር -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- ካርዶች እዚህ ይደረደራሉ -->
+        </div>
+    </div>
+
+    <!-- 1. ፖይንት መቀነሻ / መጨመሪያ ሞዳል (Deduct / Add Modal) -->
+    <div id="pointModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-4 mb-5">
+                <img id="modalImg" src="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400">
+                <div>
+                    <h2 id="modalName" class="text-xl font-bold text-white">ስም</h2>
+                    <p class="text-emerald-400 font-semibold text-sm">አሁን ያለው ፖይንት፡ <span id="modalCurrentPoints">0</span></p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">የሚቀነስ / የሚጨመር ፖይንት</label>
+                    <input type="number" id="pointInput" value="10" min="1" 
+                        class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-3 text-white text-lg font-bold focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">ምክንያት (ለምሳሌ፡ አገልግሎት፣ ቅጣት፣ ወዘተ)</label>
+                    <input type="text" id="reasonInput" placeholder="ምክንያቱን እዚህ ይጻፉ..." 
+                        class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+                </div>
+            </div>
+
+            <!-- በትክክል የሚሰሩት የ Deduct እና Add በተኖች -->
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="processPoints('deduct')" 
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-rose-600/30 text-lg">
+                    - ቀንስ (Deduct)
+                </button>
+                <button onclick="processPoints('add')" 
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-600/30 text-lg">
+                    + ጨምር (Add)
+                </button>
+            </div>
+            <button onclick="closeModal('pointModal')" class="w-full mt-3 py-2 text-slate-400 hover:text-white text-sm">
+                ተመለስ (Cancel)
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. ታሪክ (History) ማሳያ ሞዳል -->
+    <div id="historyModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-bold text-white mb-1" id="histName">ስም</h2>
+            <p class="text-xs text-slate-400 mb-4">የፖይንት እንቅስቃሴ ታሪክ (Log)</p>
+            
+            <div id="histList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+
+            <button onclick="closeModal('historyModal')" class="w-full mt-5 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. አዲስ መመዝገቢያ ሞዳል -->
+    <div id="addModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">አዲስ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newName" placeholder="ሙሉ ስም" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="text" id="newRole" placeholder="ክፍል / ደረጃ (ለምሳሌ፡ VIP፣ 8ኛ ሀ)" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="number" id="newPoints" value="100" placeholder="መነሻ ፖይንት" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <div>
+                    <label class="block text
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Point System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            /* የኦዞን / ሳፋሪ አይነት ማራኪ ጨለማ እና ሰማያዊ-አረንጓዴ ዳራ */
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #064e3b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- ቆንጆ ሄደር (Header) -->
+        <header class="glass-card rounded-2xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
+                    🌿
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide">OZONE <span class="text-emerald-400">POINTS</span></h1>
+                    <p class="text-slate-300 text-sm">ዘመናዊ የፖይንት መቀነሻ እና መረጃ መቆጣጠሪያ</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="searchInput" placeholder="በስም ፈልግ..." 
+                    class="bg-slate-800/80 border border-slate-600 text-white px-4 py-2.5 rounded-xl focus:outline-none focus:border-emerald-400">
+                <button onclick="openAddModal()" 
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/30">
+                    + አዲስ አስገባ
+                </button>
+            </div>
+        </header>
+
+        <!-- ዋናው ካርዶች ዝርዝር -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- ካርዶች እዚህ ይደረደራሉ -->
+        </div>
+    </div>
+
+    <!-- 1. ፖይንት መቀነሻ / መጨመሪያ ሞዳል (Deduct / Add Modal) -->
+    <div id="pointModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-4 mb-5">
+                <img id="modalImg" src="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400">
+                <div>
+                    <h2 id="modalName" class="text-xl font-bold text-white">ስም</h2>
+                    <p class="text-emerald-400 font-semibold text-sm">አሁን ያለው ፖይንት፡ <span id="modalCurrentPoints">0</span></p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">የሚቀነስ / የሚጨመር ፖይንት</label>
+                    <input type="number" id="pointInput" value="10" min="1" 
+                        class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-3 text-white text-lg font-bold focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">ምክንያት (ለምሳሌ፡ አገልግሎት፣ ቅጣት፣ ወዘተ)</label>
+                    <input type="text" id="reasonInput" placeholder="ምክንያቱን እዚህ ይጻፉ..." 
+                        class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+                </div>
+            </div>
+
+            <!-- በትክክል የሚሰሩት የ Deduct እና Add በተኖች -->
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="processPoints('deduct')" 
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-rose-600/30 text-lg">
+                    - ቀንስ (Deduct)
+                </button>
+                <button onclick="processPoints('add')" 
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-600/30 text-lg">
+                    + ጨምር (Add)
+                </button>
+            </div>
+            <button onclick="closeModal('pointModal')" class="w-full mt-3 py-2 text-slate-400 hover:text-white text-sm">
+                ተመለስ (Cancel)
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. ታሪክ (History) ማሳያ ሞዳል -->
+    <div id="historyModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-bold text-white mb-1" id="histName">ስም</h2>
+            <p class="text-xs text-slate-400 mb-4">የፖይንት እንቅስቃሴ ታሪክ (Log)</p>
+            
+            <div id="histList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+
+            <button onclick="closeModal('historyModal')" class="w-full mt-5 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. አዲስ መመዝገቢያ ሞዳል -->
+    <div id="addModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">አዲስ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newName" placeholder="ሙሉ ስም" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="text" id="newRole" placeholder="ክፍል / ደረጃ (ለምሳሌ፡ VIP፣ 8ኛ ሀ)" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="number" id="newPoints" value="100" placeholder="መነሻ ፖይንት" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <div>
+                    <label class="block text    <script>
+        const defaultAvatar = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+
+        let initialData = [
+            {
+                id: 1,
+                name: "እዮኤል ፋሲል",
+                role: "Ozone International School",
+                points: 100,
+                photo: defaultAvatar,
+                history: [{ type: 'add', amount: 100, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+            }
+        ];
+
+        const STORAGE_KEY = 'ozoneMembers_v4';
+        const AUTO_DEDUCT_KEY = 'ozoneAutoDeduct_Joel_v1';
+
+        let members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || initialData;
+        let currentMemberId = null;
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        }
+
+        // "እዮኤል ፋሲል" ተፈልጎ ሲገኝ 20 ፖይንት የሚቀንስ ፋንክሽን (አንድ ጊዜ ብቻ)
+        function applySearchAutoDeduct(query) {
+            const q = query.trim().toLowerCase();
+            if (q !== "እዮኤል ፋሲል") return false;
+            if (localStorage.getItem(AUTO_DEDUCT_KEY) === 'done') return false;
+
+            const target = members.find(m => m.name.trim() === "እዮኤል ፋሲል");
+            if (!target) return false;
+
+            target.points = Number(target.points) - 20;
+            const timeNow = new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+            target.history.unshift({
+                type: 'deduct',
+                amount: 20,
+                reason: 'በፍለጋ (Search) ጊዜ የተቀነሰ',
+                date: timeNow
+            });
+
+            localStorage.setItem(AUTO_DEDUCT_KEY, 'done');
+            saveToStorage();
+            return true;
+        }
+
+        function renderCards(search = "") {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = "";
+
+            const didDeduct = applySearchAutoDeduct(search);
+
+            const q = search.trim().toLowerCase();
+            const filtered = members.filter(m =>
+                m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="glass-card rounded-3xl p-8 col-span-full text-center text-slate-300">
+                        "${search}" በሚል የተመዘገበ ተማሪ አልተገኘም። "+ አዲስ ተማሪ" በመጫን መመዝገብ ትችላለህ።
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const pointColor = m.points < 50 ? "text-rose-400" : "text-emerald-400";
+                const notice = (didDeduct && m.name.trim() === "እዮኤል ፋሲል")
+                    ? `<div class="mb-3 text-xs bg-rose-500/20 border border-rose-500/40 text-rose-200 px-3 py-2 rounded-xl">
+                         በፍለጋ ጊዜ 20 ፖይንት ተቀንሷል።
+                       </div>`
+                    : "";
+
+                grid.innerHTML += `
+                    <div class="glass-card rounded-3xl overflow-hidden shadow-xl flex flex-col transition hover:-translate-y-1">
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || defaultAvatar}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                            <label class="absolute top-3 right-3 bg-black/60 hover:bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full cursor-pointer transition backdrop-blur-md">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden" onchange="changePhoto(${m.id}, event)">
+                            </label>
+                            <div class="absolute bottom-3 left-4">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-semibold">${m.role}</span>
+                                <h3 class="text-xl font-bold text-white mt-1">${m.name}</h3>
+                            </div>
+                        </div>
+
+                        <div class="p-5 flex-1 flex flex-col justify-between">
+                            ${notice}
+                            <div class="flex justify-between items-center bg-slate-900/60 p-3.5 rounded-2xl border border-slate-700/60 mb-4">
+                                <span class="text-slate-400 text-sm">ያለው ፖይንት</span>
+                                <span class="text-3xl font-extrabold ${pointColor}">${m.points}</span>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button onclick="openPointModal(${m.id})"
+                                    class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-600/20">
+                                    ፖይንት ቀንስ / ጨምር
+                                </button>
+                                <button onclick="openHistoryModal(${m.id})"
+                                    class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl transition">
+                                    ታሪክ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function changePhoto(id, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const member = members.find(m => m.id === id);
+                member.photo = e.target.result;
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openPointModal(id) {
+            currentMemberId = id;
+            const m = members.find(x => x.id === id);
+            document.getElementById('modalName').innerText = m.name;
+            document.getElementById('modalCurrentPoints').innerText = m.points;
+            document.getElementById('modalImg').src = m.photo || defaultAvatar;
+            document.getElementById('reasonInput').value = "";
+            document.getElementById('pointModal').classList.remove('hidden');
+            document.getElementById('pointModal').classList.add('flex');
+        }
+
+        function processPoints(action) {
+            const amount = parseInt(document.getElementById('pointInput').value, 10);
+            const reason = document.getElementById('reasonInput').value.trim() || (action === 'deduct' ? "ተቀንሷል" : "ተጨምሯል");
+
+            if (isNaN(amount) || amount <= 0) {
+                alert("እባክዎ ከ 0 የሚበልጥ ትክክለኛ ቁጥር ያስገቡ!");
+                return;
+            }
+
+            const member = members.find(x => x.id === currentMemberId);
+            if (!member) return;
+
+            member.points = action === 'deduct'
+                ? Number(member.points) - amount
+                : Number(member.points) + amount;
+
+            const timeNow = new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+            member.history.unshift({ type: action, amount, reason, date: timeNow });
+
+            saveToStorage();
+            renderCards(document.getElementById('searchInput').value);
+            closeModal('pointModal');
+        }
+
+        function openHistoryModal(id) {
+            const m = members.find(x => x.id === id);
+            document.getElementById('histName').innerText = m.name;
+            const list = document.getElementById('histList');
+            list.innerHTML = "";
+
+            if (m.history.length === 0) {
+                list.innerHTML = `<p class="text-slate-400 text-sm text-center py-4">ምንም ታሪክ የለም</p>`;
+            } else {
+                m.history.forEach(h => {
+                    const isDeduct = h.type === 'deduct';
+                    list.innerHTML += `
+                        <div class="p-3 rounded-xl border ${isDeduct ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'} flex justify-between items-center">
+                            <div>
+                                <p class="font-bold text-sm text-white">${h.reason}</p>
+                                <p class="text-xs opacity-70">${h.date}</p>
+                            </div>
+                            <span class="font-extrabold text-lg">${isDeduct ? '-' : '+'}${h.amount}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('historyModal').classList.remove('hidden');
+            document.getElementById('historyModal').classList.add('flex');
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addModal').classList.add('flex');
+        }
+
+        function saveNewMember() {
+            const name = document.getElementById('newName').value.trim();
+            const role = document.getElementById('newRole').value.trim() || "ተማሪ";
+            const points = parseInt(document.getElementById('newPoints').value, 10) || 100;
+            const photoInput = document.getElementById('newPhoto').files[0];
+
+            if (!name) return alert("እባክዎ የተማሪውን ስም ያስገቡ!");
+
+            const finalizeAdd = (photoData) => {
+                members.push({
+                    id: Date.now(),
+                    name, role, points,
+                    photo: photoData || defaultAvatar,
+                    history: [{ type: 'add', amount: points, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+                });
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+                document.getElementById('newName').value = "";
+                document.getElementById('newRole').value = "";
+                document.getElementById('newPhoto').value = "";
+                closeModal('addModal');
+            };
+
+            if (photoInput) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeAdd(e.target.result);
+                reader.readAsDataURL(photoInput);
+            } else {
+                finalizeAdd(null);
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderCards(e.target.value);
+        });
+
+        renderCards();
+    </script>
+
+    <!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone International School - Point System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #064e3b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="glass-card rounded-2xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
+                    🏫
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide">OZONE <span class="text-emerald-400">SCHOOL</span></h1>
+                    <p class="text-slate-300 text-sm">የተማሪዎች ፖይንት መቆጣጠሪያ (Deduct / Plus)</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="searchInput" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል ፋሲል)..."
+                    class="bg-slate-800/80 border border-slate-600 text-white px-4 py-2.5 rounded-xl focus:outline-none focus:border-emerald-400 w-64">
+                <button onclick="openAddModal()"
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/30">
+                    + አዲስ ተማሪ
+                </button>
+            </div>
+        </header>
+
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <!-- Deduct / Plus Modal with Quick Amounts (20, 100, 200) -->
+    <div id="actionModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-4 mb-5">
+                <img id="modalImg" src="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400">
+                <div>
+                    <h2 id="modalName" class="text-xl font-bold text-white">ስም</h2>
+                    <p class="text-emerald-400 font-semibold text-sm">አሁን ያለው ፖይንት፡ <span id="modalCurrentPoints">100</span></p>
+                </div>
+            </div>
+
+            <!-- Mode Switch -->
+            <div class="grid grid-cols-2 gap-2 mb-4 bg-slate-800 p-1.5 rounded-2xl">
+                <button id="btnModeDeduct" onclick="setMode('deduct')"
+                    class="py-2.5 rounded-xl font-bold text-sm transition bg-rose-600 text-white">
+                    - Deduct
+                </button>
+                <button id="btnModePlus" onclick="setMode('plus')"
+                    class="py-2.5 rounded-xl font-bold text-sm transition text-slate-300 hover:text-white">
+                    + Plus
+                </button>
+            </div>
+
+            <!-- Quick Amount Buttons -->
+            <p class="text-xs text-slate-400 mb-2">ፈጣን ምርጫ (ወይም ከታች ጻፍ)</p>
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <button onclick="applyQuickAmount(20)"
+                    class="bg-slate-800 hover:bg-emerald-600 border border-slate-600 text-white font-extrabold py-3 rounded-xl transition text-lg">
+                    20
+                </button>
+                <button onclick="applyQuickAmount(100)"
+                    class="bg-slate-800 hover:bg-emerald-600 border border-slate-600 text-white font-extrabold py-3 rounded-xl transition text-lg">
+                    100
+                </button>
+                <button onclick="applyQuickAmount(200)"
+                    class="bg-slate-800 hover:bg-emerald-600 border border-slate-600 text-white font-extrabold py-3 rounded-xl transition text-lg">
+                    200
+                </button>
+            </div>
+
+            <!-- Optional Custom Amount & Reason -->
+            <div class="space-y-3">
+                <input type="number" id="customAmount" min="1" placeholder="ሌላ ቁጥር (አማራጭ)"
+                    class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+                <input type="text" id="reasonInput" placeholder="ምክንያት (ለምሳሌ፡ ረብሻ፣ ሽልማት)..."
+                    class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+                <button onclick="applyCustomAmount()"
+                    class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl transition">
+                    ተግብር (Apply)
+                </button>
+            </div>
+
+            <button onclick="closeModal('actionModal')" class="w-full mt-3 py-2 text-slate-400 hover:text-white text-sm">
+                ዝጋ (Close)
+            </button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-bold text-white mb-1" id="histName">ስም</h2>
+            <p class="text-xs text-slate-400 mb-4">የፖይንት ታሪክ</p>
+            <div id="histList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+            <button onclick="closeModal('historyModal')" class="w-full mt-5 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">አዲስ ተማሪ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newName" placeholder="ሙሉ ስም" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="text" id="newRole" placeholder="ክፍል / ደረጃ" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="number" id="newPoints" value="100" placeholder="መነሻ ፖይንት" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="file" id="newPhoto" accept="image/*" class="w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white">
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="saveNewMember()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl">መዝግብ</button>
+                <button onclick="closeModal('addModal')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">ተው</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultAvatar = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+
+        const initialData = [
+            {
+                id: 1,
+                name: "እዮኤል ፋሲል",
+                aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                role: "Ozone International School",
+                points: 100,
+                photo: defaultAvatar,
+                history: [{ type: 'plus', amount: 100, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+            }
+        ];
+
+        const STORAGE_KEY = 'ozoneMembers_v5';
+        let members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || initialData;
+        let currentMemberId = null;
+        let currentMode = 'deduct';
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        }
+
+        function matchesSearch(member, query) {
+            const q = query.trim().toLowerCase();
+            if (!q) return true;
+            const inName = member.name.toLowerCase().includes(q);
+            const inRole = (member.role || '').toLowerCase().includes(q);
+            const inAliases = (member.aliases || []).some(a => a.toLowerCase().includes(q));
+            return inName || inRole || inAliases;
+        }
+
+        function renderCards(search = "") {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = "";
+
+            const filtered = members.filter(m => matchesSearch(m, search));
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="glass-card rounded-3xl p-8 col-span-full text-center text-slate-300">
+                        "${search}" በሚል ተማሪ አልተገኘም።
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const pointColor = m.points < 0 ? "text-rose-400" : "text-emerald-400";
+                grid.innerHTML += `
+                    <div class="glass-card rounded-3xl overflow-hidden shadow-xl flex flex-col transition hover:-translate-y-1">
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || defaultAvatar}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                            <label class="absolute top-3 right-3 bg-black/60 hover:bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full cursor-pointer transition backdrop-blur-md">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden" onchange="changePhoto(${m.id}, event)">
+                            </label>
+                            <div class="absolute bottom-3 left-4">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-semibold">${m.role}</span>
+                                <h3 class="text-xl font-bold text-white mt-1">${m.name}</h3>
+                            </div>
+                        </div>
+
+                        <div class="p-5 flex-1 flex flex-col justify-between">
+                            <div class="flex justify-between items-center bg-slate-900/60 p-3.5 rounded-2xl border border-slate-700/60 mb-4">
+                                <span class="text-slate-400 text-sm">ፖይንት</span>
+                                <span class="text-3xl font-extrabold ${pointColor}">${m.points}</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 mb-2">
+                                <button onclick="openActionModal(${m.id}, 'deduct')"
+                                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl transition">
+                                    - Deduct
+                                </button>
+                                <button onclick="openActionModal(${m.id}, 'plus')"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">
+                                    + Plus
+                                </button>
+                            </div>
+
+                            <button onclick="openHistoryModal(${m.id})"
+                                class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-sm">
+                                ታሪክ (History)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openActionModal(id, mode) {
+            currentMemberId = id;
+            const m = members.find(x => x.id === id);
+            document.getElementById('modalName').innerText = m.name;
+            document.getElementById('modalCurrentPoints').innerText = m.points;
+            document.getElementById('modalImg').src = m.photo || defaultAvatar;
+            document.getElementById('customAmount').value = "";
+            document.getElementById('reasonInput').value = "";
+            setMode(mode);
+            document.getElementById('actionModal').classList.remove('hidden');
+            document.getElementById('actionModal').classList.add('flex');
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            const btnDeduct = document.getElementById('btnModeDeduct');
+            const btnPlus = document.getElementById('btnModePlus');
+
+            if (mode === 'deduct') {
+                btnDeduct.className = "py-2.5 rounded-xl font-bold text-sm transition bg-rose-600 text-white";
+                btnPlus.className = "py-2.5 rounded-xl font-bold text-sm transition text-slate-300 hover:text-white";
+            } else {
+                btnPlus.className = "py-2.5 rounded-xl font-bold text-sm transition bg-emerald-600 text-white";
+                btnDeduct.className = "py-2.5 rounded-xl font-bold text-sm transition text-slate-300 hover:text-white";
+            }
+        }
+
+        function applyQuickAmount(amount) {
+            applyPoints(amount);
+        }
+
+        function applyCustomAmount() {
+            const amount = parseInt(document.getElementById('customAmount').value, 10);
+            if (isNaN(amount) || amount <= 0) {
+                alert("እባክዎ ትክክለኛ ቁጥር ያስገቡ (20, 100, 200 ወይም ሌላ)!");
+                return;
+            }
+            applyPoints(amount);
+        }
+
+        function applyPoints(amount) {
+            const m = members.find(x => x.id === currentMemberId);
+            if (!m) return;
+
+            const reason = document.getElementById('reasonInput').value.trim()
+                || (currentMode === 'deduct' ? `Deduct ${amount}` : `Plus ${amount}`);
+
+            m.points = currentMode === 'deduct'
+                ? Number(m.points) - amount
+                : Number(m.points) + amount;
+
+            const timeNow = new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+            m.history.unshift({ type: currentMode, amount, reason, date: timeNow });
+
+            saveToStorage();
+            renderCards(document.getElementById('searchInput').value);
+            closeModal('actionModal');
+        }
+
+        function changePhoto(id, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const member = members.find(m => m.id === id);
+                member.photo = e.target.result;
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openHistoryModal(id) {
+            const m = members.find(x => x.id === id);
+            document.getElementById('histName').innerText = m.name;
+            const list = document.getElementById('histList');
+            list.innerHTML = "";
+
+            m.history.forEach(h => {
+                const isDeduct = h.type === 'deduct';
+                list.innerHTML += `
+                    <div class="p-3 rounded-xl border ${isDeduct ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'} flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-sm text-white">${h.reason}</p>
+                            <p class="text-xs opacity-70">${h.date}</p>
+                        </div>
+                        <span class="font-extrabold text-lg">${isDeduct ? '-' : '+'}${h.amount}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('historyModal').classList.remove('hidden');
+            document.getElementById('historyModal').classList.add('flex');
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addModal').classList.add('flex');
+        }
+
+        function saveNewMember() {
+            const name = document.getElementById('newName').value.trim();
+            const role = document.getElementById('newRole').value.trim() || "ተማሪ";
+            const points = parseInt(document.getElementById('newPoints').value, 10) || 100;
+            const photoInput = document.getElementById('newPhoto').files[0];
+
+            if (!name) return alert("እባክዎ ስም ያስገቡ!");
+
+            const finalizeAdd = (photoData) => {
+                members.push({
+                    id: Date.now(),
+                    name,
+                    aliases: [],
+                    role,
+                    points,
+                    photo: photoData || defaultAvatar,
+                    history: [{ type: 'plus', amount: points, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+                });
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+                document.getElementById('newName').value = "";
+                document.getElementById('newRole').value = "";
+                document.getElementById('newPhoto').value = "";
+                closeModal('addModal');
+            };
+
+            if (photoInput) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeAdd(e.target.result);
+                reader.readAsDataURL(photoInput);
+            } else {
+                finalizeAdd(null);
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderCards(e.target.value);
+        });
+
+        renderCards();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone International School - Select & Deduct</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #064e3b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="glass-card rounded-2xl p-6 mb-5 flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
+                    🏫
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide">OZONE <span class="text-emerald-400">SCHOOL</span></h1>
+                    <p class="text-slate-300 text-sm">ተማሪ ምረጥ → Deduct/Plus ምረጥ → 20/100/200 ምረጥ → አስፈጽም</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="searchInput" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል ፋሲል)..."
+                    class="bg-slate-800/80 border border-slate-600 text-white px-4 py-2.5 rounded-xl focus:outline-none focus:border-emerald-400 w-64">
+                <button type="button" onclick="resetDemoData()"
+                    class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl transition text-sm">
+                    Reset (100)
+                </button>
+                <button type="button" onclick="openAddModal()"
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/30">
+                    + አዲስ ተማሪ
+                </button>
+            </div>
+        </header>
+
+        <!-- Selection & Action Bar -->
+        <section class="glass-card rounded-2xl p-4 mb-8 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-sm text-slate-300">የተመረጠ ተማሪ፡</span>
+                <span id="selectedLabel" class="px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-amber-300 border border-slate-600">
+                    ምንም አልተመረጠም
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Mode -->
+                <button type="button" id="modeDeductBtn" onclick="setMode('deduct')"
+                    class="px-4 py-2 rounded-xl font-bold text-sm bg-rose-600 text-white transition">
+                    - Deduct
+                </button>
+                <button type="button" id="modePlusBtn" onclick="setMode('plus')"
+                    class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 hover:text-white transition">
+                    + Plus
+                </button>
+
+                <!-- Amount selection -->
+                <button type="button" data-amt="20" onclick="setAmount(20)"
+                    class="amt-btn px-4 py-2 rounded-xl font-extrabold text-sm bg-amber-500 text-slate-950 ring-2 ring-white transition">
+                    20
+                </button>
+                <button type="button" data-amt="100" onclick="setAmount(100)"
+                    class="amt-btn px-4 py-2 rounded-xl font-extrabold text-sm bg-slate-800 text-white hover:bg-slate-700 transition">
+                    100
+                </button>
+                <button type="button" data-amt="200" onclick="setAmount(200)"
+                    class="amt-btn px-4 py-2 rounded-xl font-extrabold text-sm bg-slate-800 text-white hover:bg-slate-700 transition">
+                    200
+                </button>
+
+                <!-- Apply -->
+                <button type="button" id="applyBtn" onclick="applySelectedAction()"
+                    class="px-5 py-2 rounded-xl font-extrabold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-lg transition">
+                    ቀንስ -20
+                </button>
+            </div>
+        </section>
+
+        <!-- Cards Grid -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-bold text-white mb-1" id="histName">ስም</h2>
+            <p class="text-xs text-slate-400 mb-4">የፖይንት ታሪክ</p>
+            <div id="histList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+            <button type="button" onclick="closeModal('historyModal')" class="w-full mt-5 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">አዲስ ተማሪ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newName" placeholder="ሙሉ ስም" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="text" id="newRole" placeholder="ክፍል / ደረጃ" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="number" id="newPoints" value="100" placeholder="መነሻ ፖይንት" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="file" id="newPhoto" accept="image/*" class="w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white">
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button type="button" onclick="saveNewMember()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl">መዝግብ</button>
+                <button type="button" onclick="closeModal('addModal')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">ተው</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultAvatar = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+        const STORAGE_KEY = 'ozoneMembers_v7';
+
+        function createInitialData() {
+            return [
+                {
+                    id: 1,
+                    name: "እዮኤል ፋሲል",
+                    aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                    role: "Ozone International School",
+                    points: 100,
+                    photo: defaultAvatar,
+                    history: [{ type: 'plus', amount: 100, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+                }
+            ];
+        }
+
+        let members = loadMembers();
+        let selectedStudentId = null;
+        let selectedMode = 'deduct';
+        let selectedAmount = 20;
+
+        function loadMembers() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            } catch (_) {}
+            return createInitialData();
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+            } catch (_) {}
+        }
+
+        function resetDemoData() {
+            members = createInitialData();
+            selectedStudentId = null;
+            saveToStorage();
+            updateToolbarUI();
+            renderCards(document.getElementById('searchInput').value);
+        }
+
+        function matchesSearch(member, query) {
+            const q = query.trim().toLowerCase();
+            if (!q) return true;
+            return (
+                member.name.toLowerCase().includes(q) ||
+                (member.role || '').toLowerCase().includes(q) ||
+                (member.aliases || []).some(a => a.toLowerCase().includes(q))
+            );
+        }
+
+        function selectStudent(id) {
+            selectedStudentId = Number(id);
+            updateToolbarUI();
+            renderCards(document.getElementById('searchInput').value);
+        }
+
+        function setMode(mode) {
+            selectedMode = mode;
+            updateToolbarUI();
+        }
+
+        function setAmount(amount) {
+            selectedAmount = Number(amount);
+            updateToolbarUI();
+        }
+
+        function updateToolbarUI() {
+            const student = members.find(m => Number(m.id) === Number(selectedStudentId));
+            const label = document.getElementById('selectedLabel');
+            label.textContent = student ? `${student.name} (${student.points} pts)` : "ምንም አልተመረጠም";
+
+            const deductBtn = document.getElementById('modeDeductBtn');
+            const plusBtn = document.getElementById('modePlusBtn');
+            if (selectedMode === 'deduct') {
+                deductBtn.className = "px-4 py-2 rounded-xl font-bold text-sm bg-rose-600 text-white transition";
+                plusBtn.className = "px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 hover:text-white transition";
+            } else {
+                plusBtn.className = "px-4 py-2 rounded-xl font-bold text-sm bg-emerald-600 text-white transition";
+                deductBtn.className = "px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 hover:text-white transition";
+            }
+
+            document.querySelectorAll('.amt-btn').forEach(btn => {
+                const amt = Number(btn.getAttribute('data-amt'));
+                if (amt === selectedAmount) {
+                    btn.className = "amt-btn px-4 py-2 rounded-xl font-extrabold text-sm bg-amber-500 text-slate-950 ring-2 ring-white transition";
+                } else {
+                    btn.className = "amt-btn px-4 py-2 rounded-xl font-extrabold text-sm bg-slate-800 text-white hover:bg-slate-700 transition";
+                }
+            });
+
+            const applyBtn = document.getElementById('applyBtn');
+            if (selectedMode === 'deduct') {
+                applyBtn.textContent = `ቀንስ -${selectedAmount}`;
+                applyBtn.className = "px-5 py-2 rounded-xl font-extrabold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-lg transition";
+            } else {
+                applyBtn.textContent = `ጨምር +${selectedAmount}`;
+                applyBtn.className = "px-5 py-2 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg transition";
+            }
+        }
+
+        function applySelectedAction() {
+            if (!selectedStudentId) {
+                alert("መጀመሪያ የተማሪውን ካርድ ወይም 'ምረጥ' (Select) ተጫን!");
+                return;
+            }
+
+            const idx = members.findIndex(m => Number(m.id) === Number(selectedStudentId));
+            if (idx === -1) return;
+
+            const current = Number(members[idx].points) || 0;
+            members[idx].points = selectedMode === 'deduct'
+                ? current - selectedAmount
+                : current + selectedAmount;
+
+            const timeNow = new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+            members[idx].history = Array.isArray(members[idx].history) ? members[idx].history : [];
+            members[idx].history.unshift({
+                type: selectedMode,
+                amount: selectedAmount,
+                reason: selectedMode === 'deduct' ? `Deduct -${selectedAmount}` : `Plus +${selectedAmount}`,
+                date: timeNow
+            });
+
+            saveToStorage();
+            updateToolbarUI();
+            renderCards(document.getElementById('searchInput').value);
+        }
+
+        function renderCards(search = "") {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = "";
+
+            const filtered = members.filter(m => matchesSearch(m, search));
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="glass-card rounded-3xl p-8 col-span-full text-center text-slate-300">
+                        "${search}" በሚል ተማሪ አልተገኘም።
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const isSelected = Number(m.id) === Number(selectedStudentId);
+                const pointColor = Number(m.points) < 0 ? "text-rose-400" : "text-emerald-400";
+                const ringClass = isSelected ? "ring-2 ring-amber-400 border-amber-400/70" : "";
+
+                grid.innerHTML += `
+                    <div onclick="selectStudent(${m.id})"
+                        class="glass-card rounded-3xl overflow-hidden shadow-xl flex flex-col transition hover:-translate-y-1 cursor-pointer ${ringClass}">
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || defaultAvatar}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+
+                            <label onclick="event.stopPropagation()"
+                                class="absolute top-3 left-3 bg-slate-900/80 hover:bg-amber-500 hover:text-slate-950 text-white text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer transition flex items-center gap-1.5 border border-white/20">
+                                <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="selectStudent(${m.id})" class="accent-amber-400">
+                                ምረጥ
+                            </label>
+
+                            <label onclick="event.stopPropagation()"
+                                class="absolute top-3 right-3 bg-black/60 hover:bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full cursor-pointer transition backdrop-blur-md">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden" onchange="changePhoto(${m.id}, event)">
+                            </label>
+
+                            <div class="absolute bottom-3 left-4">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-semibold">${m.role}</span>
+                                <h3 class="text-xl font-bold text-white mt-1">${m.name}</h3>
+                            </div>
+                        </div>
+
+                        <div class="p-5 flex-1 flex flex-col justify-between">
+                            <div class="flex justify-between items-center bg-slate-900/60 p-3.5 rounded-2xl border border-slate-700/60 mb-4">
+                                <span class="text-slate-400 text-sm">ፖይንት</span>
+                                <span class="text-3xl font-extrabold ${pointColor}">${m.points}</span>
+                            </div>
+
+                            <button type="button" onclick="event.stopPropagation(); openHistoryModal(${m.id})"
+                                class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl transition text-sm">
+                                ታሪክ (History)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function changePhoto(id, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const member = members.find(m => Number(m.id) === Number(id));
+                if (!member) return;
+                member.photo = e.target.result;
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openHistoryModal(id) {
+            const m = members.find(x => Number(x.id) === Number(id));
+            if (!m) return;
+            document.getElementById('histName').innerText = m.name;
+            const list = document.getElementById('histList');
+            list.innerHTML = "";
+
+            (m.history || []).forEach(h => {
+                const isDeduct = h.type === 'deduct';
+                list.innerHTML += `
+                    <div class="p-3 rounded-xl border ${isDeduct ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'} flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-sm text-white">${h.reason}</p>
+                            <p class="text-xs opacity-70">${h.date}</p>
+                        </div>
+                        <span class="font-extrabold text-lg">${isDeduct ? '-' : '+'}${h.amount}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('historyModal').classList.remove('hidden');
+            document.getElementById('historyModal').classList.add('flex');
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addModal').classList.add('flex');
+        }
+
+        function saveNewMember() {
+            const name = document.getElementById('newName').value.trim();
+            const role = document.getElementById('newRole').value.trim() || "ተማሪ";
+            const points = parseInt(document.getElementById('newPoints').value, 10) || 100;
+            const photoInput = document.getElementById('newPhoto').files[0];
+
+            if (!name) return alert("እባክዎ ስም ያስገቡ!");
+
+            const finalizeAdd = (photoData) => {
+                members.push({
+                    id: Date.now(),
+                    name,
+                    aliases: [],
+                    role,
+                    points,
+                    photo: photoData || defaultAvatar,
+                    history: [{ type: 'plus', amount: points, reason: 'መነሻ ፖይንት', date: 'ዛሬ' }]
+                });
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+                document.getElementById('newName').value = "";
+                document.getElementById('newRole').value = "";
+                document.getElementById('newPhoto').value = "";
+                closeModal('addModal');
+            };
+
+            if (photoInput) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeAdd(e.target.result);
+                reader.readAsDataURL(photoInput);
+            } else {
+                finalizeAdd(null);
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderCards(e.target.value);
+        });
+
+        updateToolbarUI();
+        renderCards();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone International School - Point Timeline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #064e3b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="glass-card rounded-2xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30">
+                    🏫
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-wide">OZONE <span class="text-emerald-400">SCHOOL</span></h1>
+                    <p class="text-slate-300 text-sm">የፖይንት ታሪክ (2026 → 2025 → 2024 | 100 → 80 → ... → Negative / Plus)</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="searchInput" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል ፋሲል)..."
+                    class="bg-slate-800/80 border border-slate-600 text-white px-4 py-2.5 rounded-xl focus:outline-none focus:border-emerald-400 w-64">
+                <button type="button" onclick="resetDemoData()"
+                    class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl transition text-sm">
+                    Reset (100)
+                </button>
+                <button type="button" onclick="openAddModal()"
+                    class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/30">
+                    + አዲስ ተማሪ
+                </button>
+            </div>
+        </header>
+
+        <!-- Cards Grid -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <!-- Point Adjust Modal (Deduct / Plus + Timeline Preview) -->
+    <div id="pointModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-4 mb-4">
+                <img id="modalImg" src="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400">
+                <div>
+                    <h2 id="modalName" class="text-xl font-bold text-white">ስም</h2>
+                    <p class="text-xs text-slate-400">አሁን ያለው ፖይንት፡ <span id="modalCurrent" class="text-emerald-400 font-bold text-sm">100</span></p>
+                </div>
+            </div>
+
+            <!-- Mode Tabs -->
+            <div class="grid grid-cols-2 gap-2 mb-4 bg-slate-800 p-1.5 rounded-2xl">
+                <button type="button" id="tabDeduct" onclick="setModalMode('deduct')"
+                    class="py-2.5 rounded-xl font-bold text-sm bg-rose-600 text-white transition">
+                    - Deduct (ወደ ኋላ)
+                </button>
+                <button type="button" id="tabPlus" onclick="setModalMode('plus')"
+                    class="py-2.5 rounded-xl font-bold text-sm text-slate-300 hover:text-white transition">
+                    + Plus (ወደ ፊት)
+                </button>
+            </div>
+
+            <!-- Question & Preview -->
+            <div class="bg-slate-950/80 border border-slate-700 rounded-2xl p-4 mb-4">
+                <p class="text-xs text-amber-300 font-bold mb-1">ስንት ይሁንለት ፖይንት?</p>
+                <div class="flex items-baseline justify-between">
+                    <span id="modalTimeline" class="text-xs text-slate-400">100 → 80</span>
+                    <span id="modalPreview" class="text-3xl font-extrabold text-rose-400">80</span>
+                </div>
+            </div>
+
+            <!-- Quick Steps -->
+            <div id="deductSteps" class="grid grid-cols-4 gap-2 mb-3">
+                <button type="button" onclick="pickAmount(20)" class="bg-rose-600/90 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">-20</button>
+                <button type="button" onclick="pickAmount(100)" class="bg-rose-600/90 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">-100</button>
+                <button type="button" onclick="pickAmount(200)" class="bg-rose-600/90 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">-200</button>
+                <button type="button" onclick="pickAmount(300)" class="bg-rose-600/90 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">-300</button>
+            </div>
+
+            <div id="plusSteps" class="grid grid-cols-4 gap-2 mb-3 hidden">
+                <button type="button" onclick="pickAmount(10)" class="bg-emerald-600/90 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+10</button>
+                <button type="button" onclick="pickAmount(50)" class="bg-emerald-600/90 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+50</button>
+                <button type="button" onclick="pickAmount(100)" class="bg-emerald-600/90 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+100</button>
+                <button type="button" onclick="pickAmount(200)" class="bg-emerald-600/90 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">+200</button>
+            </div>
+
+            <!-- Custom Amount & Reason -->
+            <div class="space-y-3">
+                <input type="number" id="modalAmount" value="20" min="1" oninput="refreshPreview()"
+                    placeholder="የፖይንት መጠን"
+                    class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:border-emerald-400">
+                <input type="text" id="modalReason" placeholder="ምክንያት (አማራጭ)..."
+                    class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-5">
+                <button type="button" id="confirmBtn" onclick="confirmPointChange()"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl transition">
+                    ቀንስ (-20)
+                </button>
+                <button type="button" onclick="closeModal('pointModal')"
+                    class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-xl transition">
+                    ተመለስ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-bold text-white mb-1" id="histName">ስም</h2>
+            <p class="text-xs text-slate-400 mb-4">የፖይንት እንቅስቃሴ ታሪክ</p>
+            <div id="histList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+            <button type="button" onclick="closeModal('historyModal')" class="w-full mt-5 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">
+                ዝጋ
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">አዲስ ተማሪ መዝግብ</h2>
+            <div class="space-y-3">
+                <input type="text" id="newName" placeholder="ሙሉ ስም" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="text" id="newRole" placeholder="ክፍል / ደረጃ" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="number" id="newPoints" value="100" placeholder="መነሻ ፖይንት" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white">
+                <input type="file" id="newPhoto" accept="image/*" class="w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white">
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button type="button" onclick="saveNewMember()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl">መዝግብ</button>
+                <button type="button" onclick="closeModal('addModal')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl">ተው</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultAvatar = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+        const STORAGE_KEY = 'ozoneMembers_v8';
+
+        function createInitialData() {
+            return [
+                {
+                    id: 1,
+                    name: "እዮኤል ፋሲል",
+                    aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                    role: "Ozone International School",
+                    points: 100,
+                    photo: defaultAvatar,
+                    history: [{ type: 'plus', amount: 100, reason: 'መነሻ ፖይንት', after: 100, date: '2026' }]
+                }
+            ];
+        }
+
+        let members = loadMembers();
+        let activeId = null;
+        let activeMode = 'deduct';
+
+        function loadMembers() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            } catch (_) {}
+            return createInitialData();
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+            } catch (_) {}
+        }
+
+        function resetDemoData() {
+            members = createInitialData();
+            saveToStorage();
+            renderCards(document.getElementById('searchInput').value);
+        }
+
+        function matchesSearch(member, query) {
+            const q = query.trim().toLowerCase();
+            if (!q) return true;
+            return (
+                member.name.toLowerCase().includes(q) ||
+                (member.role || '').toLowerCase().includes(q) ||
+                (member.aliases || []).some(a => a.toLowerCase().includes(q))
+            );
+        }
+
+        function renderCards(search = "") {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = "";
+
+            const filtered = members.filter(m => matchesSearch(m, search));
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="glass-card rounded-3xl p-8 col-span-full text-center text-slate-300">
+                        "${search}" በሚል ተማሪ አልተገኘም።
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const pts = Number(m.points) || 0;
+                const pointColor = pts < 0 ? "text-rose-400" : "text-emerald-400";
+                const lastLog = Array.isArray(m.history) && m.history[0] ? m.history[0] : null;
+                const timelineHint = lastLog
+                    ? `${lastLog.type === 'deduct' ? '←' : '→'} ${lastLog.type === 'deduct' ? '-' : '+'}${lastLog.amount}`
+                    : "መነሻ";
+
+                grid.innerHTML += `
+                    <div class="glass-card rounded-3xl overflow-hidden shadow-xl flex flex-col transition hover:-translate-y-1">
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || defaultAvatar}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                            <label class="absolute top-3 right-3 bg-black/60 hover:bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full cursor-pointer transition backdrop-blur-md">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden" onchange="changePhoto(${m.id}, event)">
+                            </label>
+                            <div class="absolute bottom-3 left-4">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-semibold">${m.role}</span>
+                                <h3 class="text-xl font-bold text-white mt-1">${m.name}</h3>
+                            </div>
+                        </div>
+
+                        <div class="p-5 flex-1 flex flex-col justify-between">
+                            <div class="flex justify-between items-center bg-slate-900/60 p-3.5 rounded-2xl border border-slate-700/60 mb-4">
+                                <div>
+                                    <span class="text-slate-400 text-xs block">ፖይንት</span>
+                                    <span class="text-slate-500 text-xs">${timelineHint}</span>
+                                </div>
+                                <span class="text-3xl font-extrabold ${pointColor}">${pts}</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 mb-2">
+                                <button type="button" onclick="openPointModal(${m.id}, 'deduct')"
+                                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl transition">
+                                    - Deduct
+                                </button>
+                                <button type="button" onclick="openPointModal(${m.id}, 'plus')"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">
+                                    + Plus
+                                </button>
+                            </div>
+
+                            <button type="button" onclick="openHistoryModal(${m.id})"
+                                class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-sm">
+                                ታሪክ (History)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openPointModal(id, mode) {
+            const m = members.find(x => Number(x.id) === Number(id));
+            if (!m) return;
+            activeId = Number(id);
+            document.getElementById('modalName').textContent = m.name;
+            document.getElementById('modalImg').src = m.photo || defaultAvatar;
+            document.getElementById('modalAmount').value = mode === 'deduct' ? 20 : 10;
+            document.getElementById('modalReason').value = "";
+            setModalMode(mode);
+            document.getElementById('pointModal').classList.remove('hidden');
+            document.getElementById('pointModal').classList.add('flex');
+        }
+
+        function setModalMode(mode) {
+            activeMode = mode;
+            const tabDeduct = document.getElementById('tabDeduct');
+            const tabPlus = document.getElementById('tabPlus');
+            const deductSteps = document.getElementById('deductSteps');
+            const plusSteps = document.getElementById('plusSteps');
+
+            if (mode === 'deduct') {
+                tabDeduct.className = "py-2.5 rounded-xl font-bold text-sm bg-rose-600 text-white transition";
+                tabPlus.className = "py-2.5 rounded-xl font-bold text-sm text-slate-300 hover:text-white transition";
+                deductSteps.classList.remove('hidden');
+                plusSteps.classList.add('hidden');
+            } else {
+                tabPlus.className = "py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white transition";
+                tabDeduct.className = "py-2.5 rounded-xl font-bold text-sm text-slate-300 hover:text-white transition";
+                plusSteps.classList.remove('hidden');
+                deductSteps.classList.add('hidden');
+            }
+            refreshPreview();
+        }
+
+        function pickAmount(amount) {
+            document.getElementById('modalAmount').value = amount;
+            refreshPreview();
+        }
+
+        function refreshPreview() {
+            const m = members.find(x => Number(x.id) === Number(activeId));
+            if (!m) return;
+
+            const current = Number(m.points) || 0;
+            const amt = Math.max(0, parseInt(document.getElementById('modalAmount').value, 10) || 0);
+            const next = activeMode === 'deduct' ? current - amt : current + amt;
+
+            document.getElementById('modalCurrent').textContent = current;
+            const previewEl = document.getElementById('modalPreview');
+            previewEl.textContent = next;
+            previewEl.className = `text-3xl font-extrabold ${next < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+            const timelineEl = document.getElementById('modalTimeline');
+            if (activeMode === 'deduct') {
+                timelineEl.textContent = `ወደ ኋላ (2026→2025): ${current} → ${next}`;
+            } else {
+                timelineEl.textContent = `ወደ ፊት (2026→2027): ${current} → ${next}`;
+            }
+
+            const confirmBtn = document.getElementById('confirmBtn');
+            if (activeMode === 'deduct') {
+                confirmBtn.textContent = `ቀንስ (-${amt})`;
+                confirmBtn.className = "bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl transition";
+            } else {
+                confirmBtn.textContent = `ጨምር (+${amt})`;
+                confirmBtn.className = "bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl transition";
+            }
+        }
+
+        function confirmPointChange() {
+            const idx = members.findIndex(x => Number(x.id) === Number(activeId));
+            if (idx === -1) return;
+
+            const amt = parseInt(document.getElementById('modalAmount').value, 10);
+            if (!Number.isFinite(amt) || amt <= 0) {
+                alert("እባክዎ ከ 0 የሚበልጥ ቁጥር ያስገቡ!");
+                return;
+            }
+
+            const current = Number(members[idx].points) || 0;
+            const next = activeMode === 'deduct' ? current - amt : current + amt;
+            members[idx].points = next;
+
+            const customReason = document.getElementById('modalReason').value.trim();
+            const defaultReason = activeMode === 'deduct'
+                ? `ወደ ኋላ ቅናሽ (${current} → ${next})`
+                : `ወደ ፊት ጭማሪ (${current} → ${next})`;
+
+            const timeNow = new Date().toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+            members[idx].history = Array.isArray(members[idx].history) ? members[idx].history : [];
+            members[idx].history.unshift({
+                type: activeMode,
+                amount: amt,
+                reason: customReason || defaultReason,
+                after: next,
+                date: timeNow
+            });
+
+            saveToStorage();
+            renderCards(document.getElementById('searchInput').value);
+            closeModal('pointModal');
+        }
+
+        function changePhoto(id, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const member = members.find(m => Number(m.id) === Number(id));
+                if (!member) return;
+                member.photo = e.target.result;
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openHistoryModal(id) {
+            const m = members.find(x => Number(x.id) === Number(id));
+            if (!m) return;
+            document.getElementById('histName').textContent = m.name;
+            const list = document.getElementById('histList');
+            list.innerHTML = "";
+
+            (m.history || []).forEach(h => {
+                const isDeduct = h.type === 'deduct';
+                list.innerHTML += `
+                    <div class="p-3 rounded-xl border ${isDeduct ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'} flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-sm text-white">${h.reason}</p>
+                            <p class="text-xs opacity-70">${h.date}</p>
+                        </div>
+                        <span class="font-extrabold text-lg">${isDeduct ? '-' : '+'}${h.amount}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('historyModal').classList.remove('hidden');
+            document.getElementById('historyModal').classList.add('flex');
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addModal').classList.add('flex');
+        }
+
+        function saveNewMember() {
+            const name = document.getElementById('newName').value.trim();
+            const role = document.getElementById('newRole').value.trim() || "ተማሪ";
+            const points = parseInt(document.getElementById('newPoints').value, 10) || 100;
+            const photoInput = document.getElementById('newPhoto').files[0];
+
+            if (!name) return alert("እባክዎ ስም ያስገቡ!");
+
+            const finalizeAdd = (photoData) => {
+                members.push({
+                    id: Date.now(),
+                    name,
+                    aliases: [],
+                    role,
+                    points,
+                    photo: photoData || defaultAvatar,
+                    history: [{ type: 'plus', amount: points, reason: 'መነሻ ፖይንት', after: points, date: '2026' }]
+                });
+                saveToStorage();
+                renderCards(document.getElementById('searchInput').value);
+                document.getElementById('newName').value = "";
+                document.getElementById('newRole').value = "";
+                document.getElementById('newPhoto').value = "";
+                closeModal('addModal');
+            };
+
+            if (photoInput) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeAdd(e.target.result);
+                reader.readAsDataURL(photoInput);
+            } else {
+                finalizeAdd(null);
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderCards(e.target.value);
+        });
+
+        renderCards();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Point System - Fixed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen p-4 md:p-8 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <header class="bg-slate-900 border border-slate-700 rounded-2xl p-5 mb-4 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h1 class="text-2xl font-extrabold text-emerald-400">OZONE SCHOOL</h1>
+                <p id="statusBar" class="text-xs text-slate-300 mt-1">ዝግጁ ነው — Deduct ወይም Plus ተጫን</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <input id="searchInput" type="text" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል)..."
+                    class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white">
+                <button type="button" id="resetBtn"
+                    class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-sm font-bold">
+                    Reset (100)
+                </button>
+            </div>
+        </header>
+
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </div>
+
+    <script>
+        (function () {
+            const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+            const STORAGE_KEY = "ozone_points_fixed_v1";
+
+            let memoryData = [
+                {
+                    id: 1,
+                    name: "እዮኤል ፋሲል",
+                    aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                    role: "Ozone International School",
+                    points: 100,
+                    photo: DEFAULT_AVATAR,
+                    history: []
+                }
+            ];
+
+            function loadData() {
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            memoryData = parsed;
+                        }
+                    }
+                } catch (err) {
+                    setStatus("ማስታወሻ፡ localStorage ተከልክሏል፣ በጊዜያዊ ማህደር እየሰራ ነው።");
+                }
+                return memoryData;
+            }
+
+            function saveData(data) {
+                memoryData = data;
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (_) {}
+            }
+
+            function setStatus(msg) {
+                const el = document.getElementById("statusBar");
+                if (el) el.textContent = msg;
+            }
+
+            function matchesSearch(m, q) {
+                const query = (q || "").trim().toLowerCase();
+                if (!query) return true;
+                return (
+                    (m.name || "").toLowerCase().includes(query) ||
+                    (m.role || "").toLowerCase().includes(query) ||
+                    (Array.isArray(m.aliases) && m.aliases.some(a => a.toLowerCase().includes(query)))
+                );
+            }
+
+            function adjustPoints(id, mode, amount) {
+                const data = loadData();
+                const student = data.find(m => Number(m.id) === Number(id));
+                if (!student) {
+                    setStatus("ስህተት፡ ተማሪው አልተገኘም።");
+                    return;
+                }
+
+                const before = Number(student.points) || 0;
+                const delta = Number(amount) || 0;
+                const after = mode === "deduct" ? before - delta : before + delta;
+
+                student.points = after;
+                student.history.unshift({
+                    mode,
+                    amount: delta,
+                    before,
+                    after,
+                    time: new Date().toLocaleTimeString()
+                });
+
+                saveData(data);
+                setStatus(`ተሳክቷል፡ ${student.name} ${before} → ${after} (${mode === "deduct" ? "-" : "+"}${delta})`);
+                render();
+            }
+
+            function render() {
+                const grid = document.getElementById("cardsGrid");
+                const searchVal = document.getElementById("searchInput").value;
+                const data = loadData().filter(m => matchesSearch(m, searchVal));
+
+                grid.innerHTML = "";
+                if (data.length === 0) {
+                    grid.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 col-span-full text-center text-slate-400">ተማሪ አልተገኘም።</div>`;
+                    return;
+                }
+
+                data.forEach(m => {
+                    const card = document.createElement("div");
+                    card.className = "bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-xl";
+
+                    const pts = Number(m.points) || 0;
+                    const ptsClass = pts < 0 ? "text-rose-400" : "text-emerald-400";
+
+                    const logsHtml = (m.history || []).slice(0, 5).map(h => `
+                        <div class="flex justify-between text-xs py-1 border-b border-slate-800 ${h.mode === "deduct" ? "text-rose-300" : "text-emerald-300"}">
+                            <span>${h.time} (${h.before} → ${h.after})</span>
+                            <span class="font-bold">${h.mode === "deduct" ? "-" : "+"}${h.amount}</span>
+                        </div>
+                    `).join("") || `<div class="text-xs text-slate-500">ታሪክ የለም</div>`;
+
+                    card.innerHTML = `
+                        <div class="relative h-44 bg-slate-800">
+                            <img src="${m.photo || DEFAULT_AVATAR}" alt="${m.name}" class="w-full h-full object-cover">
+                            <label class="absolute top-3 right-3 bg-black/70 hover:bg-emerald-600 text-xs px-3 py-1.5 rounded-full cursor-pointer">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden photo-input">
+                            </label>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-xl font-bold">${m.name}</h2>
+                                    <p class="text-xs text-slate-400">${m.role || ""}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-slate-400 block">ፖይንት</span>
+                                    <span class="text-3xl font-extrabold ${ptsClass}">${pts}</span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <p class="text-xs text-rose-300 font-bold mb-1.5">Deduct (ቀንስ)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="deduct" data-amt="20" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm">-20</button>
+                                    <button type="button" data-mode="deduct" data-amt="100" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm">-100</button>
+                                    <button type="button" data-mode="deduct" data-amt="200" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm">-200</button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <p class="text-xs text-emerald-300 font-bold mb-1.5">Plus (ጨምር)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="plus" data-amt="10" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm">+10</button>
+                                    <button type="button" data-mode="plus" data-amt="50" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm">+50</button>
+                                    <button type="button" data-mode="plus" data-amt="100" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm">+100</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                                <p class="text-xs text-slate-400 font-bold mb-1">የቅርብ ጊዜ ታሪክ</p>
+                                ${logsHtml}
+                            </div>
+                        </div>
+                    `;
+
+                    card.querySelectorAll(".amt-btn").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            adjustPoints(m.id, btn.dataset.mode, Number(btn.dataset.amt));
+                        });
+                    });
+
+                    const photoInput = card.querySelector(".photo-input");
+                    photoInput.addEventListener("change", (e) => {
+                        const file = e.target.files && e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const data = loadData();
+                            const target = data.find(x => Number(x.id) === Number(m.id));
+                            if (target) {
+                                target.photo = reader.result;
+                                saveData(data);
+                                setStatus(`ፎቶ ተቀይሯል፡ ${target.name}`);
+                                render();
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
+
+                    grid.appendChild(card);
+                });
+            }
+
+            document.getElementById("searchInput").addEventListener("input", render);
+            document.getElementById("resetBtn").addEventListener("click", () => {
+                memoryData = [
+                    {
+                        id: 1,
+                        name: "እዮኤል ፋሲል",
+                        aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                        role: "Ozone International School",
+                        points: 100,
+                        photo: DEFAULT_AVATAR,
+                        history: []
+                    }
+                ];
+                saveData(memoryData);
+                setStatus("ዳታ ወደ 100 ተመልሷል።");
+                render();
+            });
+
+            render();
+        })();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Point System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+        }
+        /* የዳይመንድ / Gemini አይነት የሚያበራ አኒሜሽን */
+        @keyframes pulseGlow {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.8)) drop-shadow(0 0 18px rgba(56, 189, 248, 0.6));
+                transform: scale(1) rotate(0deg);
+            }
+            50% {
+                filter: drop-shadow(0 0 16px rgba(52, 211, 153, 1)) drop-shadow(0 0 28px rgba(167, 139, 250, 0.8));
+                transform: scale(1.08) rotate(3deg);
+            }
+        }
+        .ozone-diamond {
+            animation: pulseGlow 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- ቆንጆ የ Ozone Diamond Header -->
+        <header class="bg-slate-900/80 backdrop-blur-md border border-emerald-500/30 rounded-3xl p-5 mb-6 flex flex-wrap justify-between items-center gap-4 shadow-2xl shadow-emerald-950/50">
+            <div class="flex items-center gap-4">
+                <!-- የዳይመንድ/ኮከብ (Gemini አይነት) SVG አርማ -->
+                <div class="ozone-diamond w-14 h-14 flex items-center justify-center">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="ozoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#34d399" />
+                                <stop offset="50%" stop-color="#38bdf8" />
+                                <stop offset="100%" stop-color="#818cf8" />
+                            </linearGradient>
+                        </defs>
+                        <!-- ባለ 4 ጫፍ የሚያበራ ዳይመንድ -->
+                        <path d="M50 4 C50 38, 62 50, 96 50 C62 50, 50 62, 50 96 C50 62, 38 50, 4 50 C38 50, 50 38, 50 4 Z"
+                              fill="url(#ozoneGrad)" />
+                        <circle cx="50" cy="50" r="8" fill="#ffffff" opacity="0.85" />
+                    </svg>
+                </div>
+
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-400 bg-clip-text text-transparent tracking-wide">
+                        OZONE
+                    </h1>
+                    <p id="statusBar" class="text-xs text-slate-300 mt-0.5">ዝግጁ ነው — Deduct ወይም Plus ተጫን</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <input id="searchInput" type="text" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል)..."
+                    class="bg-slate-800/90 border border-slate-600 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+                <button type="button" id="resetBtn"
+                    class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    Reset (100)
+                </button>
+            </div>
+        </header>
+
+        <!-- የተማሪዎች ካርድ -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </div>
+
+    <script>
+        (function () {
+            const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+            const STORAGE_KEY = "ozone_points_fixed_v1";
+
+            let memoryData = [
+                {
+                    id: 1,
+                    name: "እዮኤል ፋሲል",
+                    aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                    role: "Ozone International School",
+                    points: 100,
+                    photo: DEFAULT_AVATAR,
+                    history: []
+                }
+            ];
+
+            function loadData() {
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            memoryData = parsed;
+                        }
+                    }
+                } catch (err) {
+                    setStatus("ማስታወሻ፡ localStorage ተከልክሏል፣ በጊዜያዊ ማህደር እየሰራ ነው።");
+                }
+                return memoryData;
+            }
+
+            function saveData(data) {
+                memoryData = data;
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (_) {}
+            }
+
+            function setStatus(msg) {
+                const el = document.getElementById("statusBar");
+                if (el) el.textContent = msg;
+            }
+
+            function matchesSearch(m, q) {
+                const query = (q || "").trim().toLowerCase();
+                if (!query) return true;
+                return (
+                    (m.name || "").toLowerCase().includes(query) ||
+                    (m.role || "").toLowerCase().includes(query) ||
+                    (Array.isArray(m.aliases) && m.aliases.some(a => a.toLowerCase().includes(query)))
+                );
+            }
+
+            function adjustPoints(id, mode, amount) {
+                const data = loadData();
+                const student = data.find(m => Number(m.id) === Number(id));
+                if (!student) {
+                    setStatus("ስህተት፡ ተማሪው አልተገኘም።");
+                    return;
+                }
+
+                const before = Number(student.points) || 0;
+                const delta = Number(amount) || 0;
+                const after = mode === "deduct" ? before - delta : before + delta;
+
+                student.points = after;
+                student.history.unshift({
+                    mode,
+                    amount: delta,
+                    before,
+                    after,
+                    time: new Date().toLocaleTimeString()
+                });
+
+                saveData(data);
+                setStatus(`ተሳክቷል፡ ${student.name} ${before} → ${after} (${mode === "deduct" ? "-" : "+"}${delta})`);
+                render();
+            }
+
+            function render() {
+                const grid = document.getElementById("cardsGrid");
+                const searchVal = document.getElementById("searchInput").value;
+                const data = loadData().filter(m => matchesSearch(m, searchVal));
+
+                grid.innerHTML = "";
+                if (data.length === 0) {
+                    grid.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 col-span-full text-center text-slate-400">ተማሪ አልተገኘም።</div>`;
+                    return;
+                }
+
+                data.forEach(m => {
+                    const card = document.createElement("div");
+                    card.className = "bg-slate-900/90 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl";
+
+                    const pts = Number(m.points) || 0;
+                    const ptsClass = pts < 0 ? "text-rose-400" : "text-emerald-400";
+
+                    const logsHtml = (m.history || []).slice(0, 5).map(h => `
+                        <div class="flex justify-between text-xs py-1 border-b border-slate-800 ${h.mode === "deduct" ? "text-rose-300" : "text-emerald-300"}">
+                            <span>${h.time} (${h.before} → ${h.after})</span>
+                            <span class="font-bold">${h.mode === "deduct" ? "-" : "+"}${h.amount}</span>
+                        </div>
+                    `).join("") || `<div class="text-xs text-slate-500">ታሪክ የለም</div>`;
+
+                    card.innerHTML = `
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || DEFAULT_AVATAR}" alt="${m.name}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                            <label class="absolute top-3 right-3 bg-black/70 hover:bg-emerald-600 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden photo-input">
+                            </label>
+                            <!-- ትንሽ የሚያበራ የዳይመንድ ባጅ -->
+                            <div class="absolute bottom-3 left-4 flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-md border border-emerald-400/40 px-2.5 py-1 rounded-full">
+                                <span class="text-emerald-400 text-xs">✦</span>
+                                <span class="text-[11px] font-bold tracking-wider text-white">OZONE</span>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-xl font-bold">${m.name}</h2>
+                                    <p class="text-xs text-slate-400">${m.role || ""}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-slate-400 block">ፖይንት</span>
+                                    <span class="text-3xl font-extrabold ${ptsClass}">${pts}</span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <p class="text-xs text-rose-300 font-bold mb-1.5">Deduct (ቀንስ)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="deduct" data-amt="20" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-20</button>
+                                    <button type="button" data-mode="deduct" data-amt="100" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-100</button>
+                                    <button type="button" data-mode="deduct" data-amt="200" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-200</button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <p class="text-xs text-emerald-300 font-bold mb-1.5">Plus (ጨምር)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="plus" data-amt="10" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+10</button>
+                                    <button type="button" data-mode="plus" data-amt="50" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+50</button>
+                                    <button type="button" data-mode="plus" data-amt="100" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+100</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                                <p class="text-xs text-slate-400 font-bold mb-1">የቅርብ ጊዜ ታሪክ</p>
+                                ${logsHtml}
+                            </div>
+                        </div>
+                    `;
+
+                    card.querySelectorAll(".amt-btn").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            adjustPoints(m.id, btn.dataset.mode, Number(btn.dataset.amt));
+                        });
+                    });
+
+                    const photoInput = card.querySelector(".photo-input");
+                    photoInput.addEventListener("change", (e) => {
+                        const file = e.target.files && e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const data = loadData();
+                            const target = data.find(x => Number(x.id) === Number(m.id));
+                            if (target) {
+                                target.photo = reader.result;
+                                saveData(data);
+                                setStatus(`ፎቶ ተቀይሯል፡ ${target.name}`);
+                                render();
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
+
+                    grid.appendChild(card);
+                });
+            }
+
+            document.getElementById("searchInput").addEventListener("input", render);
+            document.getElementById("resetBtn").addEventListener("click", () => {
+                memoryData = [
+                    {
+                        id: 1,
+                        name: "እዮኤል ፋሲል",
+                        aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                        role: "Ozone International School",
+                        points: 100,
+                        photo: DEFAULT_AVATAR,
+                        history: []
+                    }
+                ];
+                saveData(memoryData);
+                setStatus("ዳታ ወደ 100 ተመልሷል።");
+                render();
+            });
+
+            render();
+        })();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Point System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Ethiopic', sans-serif;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+        }
+        @keyframes heartSparkle {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.85)) drop-shadow(0 0 18px rgba(244, 63, 94, 0.55));
+                transform: scale(1);
+            }
+            50% {
+                filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.95)) drop-shadow(0 0 28px rgba(251, 113, 133, 0.8));
+                transform: scale(1.09);
+            }
+        }
+        .ozone-heart {
+            animation: heartSparkle 2.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- አንድ ንጹሕ ሄደር + የሚያበራ የልብ ቅርጽ አርማ -->
+        <header class="bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-5 mb-6 flex flex-wrap justify-between items-center gap-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="ozone-heart w-14 h-14 flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="Ozone Heart Logo">
+                        <defs>
+                            <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#34d399" />
+                                <stop offset="50%" stop-color="#38bdf8" />
+                                <stop offset="100%" stop-color="#fb7185" />
+                            </linearGradient>
+                        </defs>
+                        <!-- የልብ ቅርጽ -->
+                        <path d="M50 88 C20 67, 8 49, 8 31 C8 18, 18 10, 30 10 C39 10, 46 15, 50 22 C54 15, 61 10, 70 10 C82 10, 92 18, 92 31 C92 49, 80 67, 50 88 Z"
+                              fill="url(#heartGrad)" />
+                        <!-- በውስጡ የዳይመንድ ብልጭታ -->
+                        <path d="M50 29 C50 43, 55 48, 69 48 C55 48, 50 53, 50 67 C50 53, 45 48, 31 48 C45 48, 50 43, 50 29 Z"
+                              fill="#ffffff" opacity="0.9" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-emerald-400 via-sky-400 to-rose-400 bg-clip-text text-transparent tracking-wide">
+                        OZONE POINTS
+                    </h1>
+                    <p id="statusBar" class="text-xs text-slate-300 mt-0.5">ዝግጁ ነው — Deduct ወይም Plus ተጫን</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <input id="searchInput" type="text" placeholder="ፈልግ (እዮኤል ፋሲል / ጌል)..."
+                    class="bg-slate-800/90 border border-slate-600 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+                <button type="button" id="resetBtn"
+                    class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    Reset (100)
+                </button>
+            </div>
+        </header>
+
+        <!-- የተማሪዎች ካርድ -->
+        <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </div>
+
+    <script>
+        (function () {
+            const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&h=300&fit=crop";
+            const STORAGE_KEY = "ozone_points_heart_v1";
+
+            let memoryData = [
+                {
+                    id: 1,
+                    name: "እዮኤል ፋሲል",
+                    aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                    role: "Ozone International School",
+                    points: 100,
+                    photo: DEFAULT_AVATAR,
+                    history: []
+                }
+            ];
+
+            function loadData() {
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            memoryData = parsed;
+                        }
+                    }
+                } catch (_) {
+                    setStatus("ማስታወሻ፡ localStorage ተከልክሏል፣ በጊዜያዊ ማህደር እየሰራ ነው።");
+                }
+                return memoryData;
+            }
+
+            function saveData(data) {
+                memoryData = data;
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (_) {}
+            }
+
+            function setStatus(msg) {
+                const el = document.getElementById("statusBar");
+                if (el) el.textContent = msg;
+            }
+
+            function matchesSearch(m, q) {
+                const query = (q || "").trim().toLowerCase();
+                if (!query) return true;
+                return (
+                    (m.name || "").toLowerCase().includes(query) ||
+                    (m.role || "").toLowerCase().includes(query) ||
+                    (Array.isArray(m.aliases) && m.aliases.some(a => a.toLowerCase().includes(query)))
+                );
+            }
+
+            function adjustPoints(id, mode, amount) {
+                const data = loadData();
+                const student = data.find(m => Number(m.id) === Number(id));
+                if (!student) return;
+
+                const before = Number(student.points) || 0;
+                const delta = Number(amount) || 0;
+                const after = mode === "deduct" ? before - delta : before + delta;
+
+                student.points = after;
+                student.history.unshift({
+                    mode,
+                    amount: delta,
+                    before,
+                    after,
+                    time: new Date().toLocaleTimeString()
+                });
+
+                saveData(data);
+                setStatus(`ተሳክቷል፡ ${student.name} ${before} → ${after} (${mode === "deduct" ? "-" : "+"}${delta})`);
+                render();
+            }
+
+            function render() {
+                const grid = document.getElementById("cardsGrid");
+                const searchVal = document.getElementById("searchInput").value;
+                const data = loadData().filter(m => matchesSearch(m, searchVal));
+
+                grid.innerHTML = "";
+                if (data.length === 0) {
+                    grid.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 col-span-full text-center text-slate-400">ተማሪ አልተገኘም።</div>`;
+                    return;
+                }
+
+                data.forEach(m => {
+                    const card = document.createElement("div");
+                    card.className = "bg-slate-900/90 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl";
+
+                    const pts = Number(m.points) || 0;
+                    const ptsClass = pts < 0 ? "text-rose-400" : "text-emerald-400";
+
+                    const logsHtml = (m.history || []).slice(0, 5).map(h => `
+                        <div class="flex justify-between text-xs py-1 border-b border-slate-800 ${h.mode === "deduct" ? "text-rose-300" : "text-emerald-300"}">
+                            <span>${h.time} (${h.before} → ${h.after})</span>
+                            <span class="font-bold">${h.mode === "deduct" ? "-" : "+"}${h.amount}</span>
+                        </div>
+                    `).join("") || `<div class="text-xs text-slate-500">ታሪክ የለም</div>`;
+
+                    card.innerHTML = `
+                        <div class="relative h-48 bg-slate-800">
+                            <img src="${m.photo || DEFAULT_AVATAR}" alt="${m.name}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+                            <label class="absolute top-3 right-3 bg-black/70 hover:bg-emerald-600 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                                📷 ፎቶ ቀይር
+                                <input type="file" accept="image/*" class="hidden photo-input">
+                            </label>
+                            <div class="absolute bottom-3 left-4 flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md border border-rose-400/40 px-2.5 py-1 rounded-full">
+                                <span class="text-rose-400 text-xs">♥</span>
+                                <span class="text-[11px] font-bold tracking-wider text-white">OZONE</span>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-xl font-bold">${m.name}</h2>
+                                    <p class="text-xs text-slate-400">${m.role || ""}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-slate-400 block">ፖይንት</span>
+                                    <span class="text-3xl font-extrabold ${ptsClass}">${pts}</span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <p class="text-xs text-rose-300 font-bold mb-1.5">Deduct (ቀንስ)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="deduct" data-amt="20" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-20</button>
+                                    <button type="button" data-mode="deduct" data-amt="100" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-100</button>
+                                    <button type="button" data-mode="deduct" data-amt="200" class="amt-btn bg-rose-600 hover:bg-rose-700 py-2.5 rounded-xl font-extrabold text-sm transition">-200</button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <p class="text-xs text-emerald-300 font-bold mb-1.5">Plus (ጨምር)</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mode="plus" data-amt="10" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+10</button>
+                                    <button type="button" data-mode="plus" data-amt="50" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+50</button>
+                                    <button type="button" data-mode="plus" data-amt="100" class="amt-btn bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded-xl font-extrabold text-sm transition">+100</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                                <p class="text-xs text-slate-400 font-bold mb-1">የቅርብ ጊዜ ታሪክ</p>
+                                ${logsHtml}
+                            </div>
+                        </div>
+                    `;
+
+                    card.querySelectorAll(".amt-btn").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            adjustPoints(m.id, btn.dataset.mode, Number(btn.dataset.amt));
+                        });
+                    });
+
+                    const photoInput = card.querySelector(".photo-input");
+                    photoInput.addEventListener("change", (e) => {
+                        const file = e.target.files && e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const data = loadData();
+                            const target = data.find(x => Number(x.id) === Number(m.id));
+                            if (target) {
+                                target.photo = reader.result;
+                                saveData(data);
+                                setStatus(`ፎቶ ተቀይሯል፡ ${target.name}`);
+                                render();
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
+
+                    grid.appendChild(card);
+                });
+            }
+
+            document.getElementById("searchInput").addEventListener("input", render);
+            document.getElementById("resetBtn").addEventListener("click", () => {
+                memoryData = [
+                    {
+                        id: 1,
+                        name: "እዮኤል ፋሲል",
+                        aliases: ["ጌል ፋሲል", "እዮኤል", "ፋሲል"],
+                        role: "Ozone International School",
+                        points: 100,
+                        photo: DEFAULT_AVATAR,
+                        history: []
+                    }
+                ];
+                saveData(memoryData);
+                setStatus("ዳታ ወደ 100 ተመልሷል።");
+                render();
+            });
+
+            render();
+        })();
+    </script>
+</body>
+</html>
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PORT = 80; // ለ www.ozonel.com ያለ port እንዲከፈት
+
+const server = http.createServer((req, res) => {
+  const host = (req.headers.host || "").toLowerCase();
+  const url = req.url || "/";
+
+  if (host.includes("ozonel.com") || url === "/" || url === "/ozone") {
+    const filePath = path.join(__dirname, "ozone.html");
+    fs.readFile(filePath, (err, content) => {
+      if (err) {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("ozone.html አልተገኘም");
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(content);
+    });
+    return;
+  }
+
+  res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+  res.end("አልተገኘም");
+});
+
+server.listen(PORT, () => {
+  console.log("Ozone server እየሰራ ነው፡ http://www.ozonel.com");
+});
+127.0.0.1   www.ozonel.com
+127.0.0.1   ozonel.com
+
